@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>保育指導計画ジェネレーター</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans JP','Hiragino Kaku Gothic ProN',sans-serif;background:linear-gradient(135deg,#e8f5e9 0%,#f3e5f5 100%);min-height:100vh;padding:16px}
+.wrap{max-width:820px;margin:0 auto}
+
+/* マニュアル */
+.manual{background:#fff;border-radius:16px;box-shadow:0 4px 24px rgba(0,0,0,.1);margin-bottom:20px;overflow:hidden}
+.manual-header{background:linear-gradient(90deg,#1565c0,#1976d2);color:#fff;padding:20px 28px 16px;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+.manual-header h2{font-size:18px;font-weight:800;letter-spacing:1px}
+.manual-header span{font-size:13px;opacity:.85}
+.manual-toggle{font-size:18px;transition:.2s}
+.manual-body{padding:24px 28px;display:none}
+.manual-body.open{display:block}
+.step-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:20px}
+.step-card{background:#f1f8e9;border:1.5px solid #a5d6a7;border-radius:12px;padding:16px}
+.step-num{font-size:22px;font-weight:900;color:#43a047;margin-bottom:6px}
+.step-card h3{font-size:14px;font-weight:800;color:#2e7d32;margin-bottom:6px}
+.step-card p{font-size:12px;color:#555;line-height:1.6}
+.ai-tips{background:#fff8e1;border:1.5px solid #ffe082;border-radius:12px;padding:16px;margin-top:12px}
+.ai-tips h3{font-size:13px;font-weight:800;color:#f57f17;margin-bottom:8px}
+.ai-tips ul{padding-left:18px;font-size:12px;color:#555;line-height:2}
+.qa-list{margin-top:12px}
+.qa-item{border-bottom:1px solid #e0e0e0;padding:10px 0}
+.qa-item:last-child{border-bottom:none}
+.qa-q{font-size:13px;font-weight:700;color:#1565c0;margin-bottom:4px}
+.qa-a{font-size:12px;color:#555;line-height:1.6}
+
+/* メインカード */
+.card{background:#fff;border-radius:20px;box-shadow:0 8px 40px rgba(0,0,0,.12);overflow:hidden}
+.card-header{background:linear-gradient(90deg,#43a047,#66bb6a);color:#fff;padding:24px 28px 18px}
+.card-header h1{font-size:20px;font-weight:800;letter-spacing:2px}
+.card-header p{font-size:12px;opacity:.85;margin-top:4px}
+.card-body{padding:24px 28px}
+
+/* タブ */
+.tabs{display:flex;gap:8px;margin-bottom:24px}
+.tab-btn{padding:10px 20px;border-radius:20px;border:2px solid #43a047;background:#fff;color:#43a047;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;transition:.15s}
+.tab-btn.active{background:#43a047;color:#fff}
+
+/* セクション */
+.section-title{font-size:13px;font-weight:700;color:#555;margin-bottom:12px;border-left:3px solid #43a047;padding-left:10px}
+label.lbl{font-size:13px;font-weight:700;color:#388e3c;margin-bottom:6px;display:block}
+input,select,textarea{width:100%;padding:10px 14px;border-radius:10px;border:1.5px solid #c8e6c9;font-size:14px;font-family:inherit;background:#f9fbe7;outline:none}
+textarea{resize:vertical;min-height:80px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.mb{margin-bottom:16px}
+
+/* ボタン */
+.btn-green{padding:12px 24px;border-radius:10px;border:none;background:linear-gradient(90deg,#43a047,#66bb6a);color:#fff;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit;letter-spacing:1px}
+.btn-green:active{opacity:.85}
+.btn-blue{padding:12px 24px;border-radius:10px;border:none;background:linear-gradient(90deg,#1565c0,#1976d2);color:#fff;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit}
+.btn-save{padding:8px 18px;border-radius:8px;border:none;background:#43a047;color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
+.btn-del{padding:8px 14px;border-radius:8px;border:1.5px solid #ef9a9a;background:#fff;color:#e53935;font-size:12px;cursor:pointer;font-family:inherit}
+.btn-outline-green{padding:6px 14px;border-radius:8px;border:1px solid #a5d6a7;background:#f1f8e9;color:#388e3c;font-size:12px;cursor:pointer;font-family:inherit}
+.btn-full{width:100%;padding:14px;border-radius:12px;border:none;font-size:15px;font-weight:800;cursor:pointer;font-family:inherit;letter-spacing:1px}
+.status-msg{font-size:12px;font-weight:700;margin-left:8px}
+
+/* 活動詳細 */
+.detail-box{background:#f1f8e9;border:1.5px solid #a5d6a7;border-radius:12px;padding:14px 16px;margin-bottom:16px}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.detail-title{font-size:12px;font-weight:700;color:#2e7d32;margin-bottom:10px}
+.intro-box{background:#f3e5f5;border:1.5px solid #ce93d8;border-radius:12px;padding:14px 16px;margin-bottom:16px}
+.intro-title{font-size:12px;font-weight:700;color:#6a1b9a;margin-bottom:10px}
+.plan-type-grid{display:flex;gap:10px;margin-bottom:10px}
+.plan-type-btn{flex:1;padding:10px 8px;border-radius:10px;cursor:pointer;font-family:inherit;font-size:13px;border:1.5px solid #c8e6c9;background:#fff;color:#555;transition:.15s}
+.plan-type-btn.active{border:2px solid #43a047;background:#e8f5e9;color:#2e7d32;font-weight:700}
+.time-settings{background:#f9fbe7;border:1.5px solid #c8e6c9;border-radius:10px;padding:12px 14px}
+.time-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.partial-box{background:#f9fbe7;border:1.5px solid #c8e6c9;border-radius:10px;padding:12px 14px}
+.hour-display{font-size:16px;font-weight:700;color:#2e7d32;min-width:60px}
+input[type=range]{accent-color:#43a047}
+
+/* チェックボックス */
+.checkbox-grid{display:flex;flex-wrap:wrap;gap:6px 16px;margin-bottom:8px}
+.cb-label{display:flex;align-items:center;gap:5px;font-size:12px;cursor:pointer;color:#333}
+input[type=checkbox]{accent-color:#43a047;width:14px;height:14px}
+
+/* ルール */
+.rule-btn{padding:10px 16px;border-radius:10px;border:1.5px solid #c8e6c9;background:#fff;color:#555;font-size:13px;cursor:pointer;text-align:left;font-family:inherit;width:100%}
+.rule-btn.active{border:2px solid #43a047;background:#e8f5e9;color:#2e7d32;font-weight:700}
+.rule-box{background:#f9fbe7;border:1.5px solid #c8e6c9;border-radius:10px;padding:12px 14px;font-size:12px;font-family:monospace;white-space:pre-wrap;line-height:1.7;color:#333;margin-top:8px}
+.rule-btns{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+
+/* STEP box */
+.step-box{background:#f1f8e9;border:1.5px solid #a5d6a7;border-radius:14px;padding:20px 24px;margin-top:24px}
+.step-box-title{font-size:15px;font-weight:800;color:#2e7d32;margin-bottom:10px}
+.copy-box{background:#fff;border:1.5px solid #c8e6c9;border-radius:10px;padding:14px 16px;font-size:12px;font-family:monospace;white-space:pre-wrap;line-height:1.7;color:#333;margin-bottom:12px;max-height:280px;overflow-y:auto;cursor:pointer}
+.hint{font-size:12px;color:#888;margin-top:8px}
+.badge{display:inline-block;padding:2px 10px;border-radius:20px;background:#c8e6c9;color:#2e7d32;font-size:11px;font-weight:700;margin-left:8px}
+
+/* 結果 */
+.plan-card{background:#f9fbe7;border:1.5px solid #c8e6c9;border-radius:14px;padding:20px 24px;margin-top:16px}
+.plan-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
+.plan-table th{background:#c8e6c9;padding:8px 10px;border:1px solid #a5d6a7;text-align:left;font-weight:700;color:#2e7d32}
+.plan-table td{padding:8px 10px;border:1px solid #dcedc8;vertical-align:top;white-space:pre-wrap}
+.word-box{margin-top:12px;background:#e3f2fd;border:1.5px solid #90caf9;border-radius:12px;padding:16px 18px}
+.word-box-title{font-size:13px;font-weight:800;color:#1565c0;margin-bottom:6px}
+.word-box p{font-size:12px;color:#555;margin-bottom:10px;line-height:1.7}
+.error-msg{color:#c62828;font-size:13px;margin-top:8px}
+.parse-btn-row{margin-top:12px;display:flex;gap:12px;align-items:center}
+
+/* 入력例プルダウン */
+.example-select{padding:6px 10px;border-radius:8px;border:1.5px solid #ce93d8;background:#f3e5f5;font-size:12px;font-family:inherit;color:#6a1b9a;cursor:pointer;max-width:220px}
+.basic-info-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.basic-info-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+@media(max-width:600px){
+  .row2,.detail-grid,.time-grid{grid-template-columns:1fr}
+  .plan-type-grid{flex-direction:column}
+  .step-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ===== マニュアル ===== -->
+<div class="manual">
+  <div class="manual-header" onclick="toggleManual()">
+    <div>
+      <h2>📖 はじめに読んでね！使い方ガイド</h2>
+      <span>クリックで開く・閉じる</span>
+    </div>
+    <div class="manual-toggle" id="manualToggle">▼</div>
+  </div>
+  <div class="manual-body" id="manualBody">
+    <div class="step-grid">
+      <div class="step-card">
+        <div class="step-num">①</div>
+        <h3>情報を入力する</h3>
+        <p>「情報入力・設定」タブで、クラス・年齢・活動の種類などを入力します。入力例から選ぶとすぐに試せます。</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">②</div>
+        <h3>指示文をコピーする</h3>
+        <p>「📋 指示文をコピー」ボタンを押すと、AI用の指示文がコピーされます。</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">③</div>
+        <h3>AIに貼り付けて送る</h3>
+        <p>ClaudeやGemini・ChatGPTなどのAIチャットを開き、コピーした文章を貼り付けて送信します。</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">④</div>
+        <h3>返答を貼り付ける</h3>
+        <p>AIから返ってきた内容を「②結果を貼り付け」タブに貼り付けて「指導計画を表示する」を押します。</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">⑤</div>
+        <h3>保存・印刷する</h3>
+        <p>「HTMLをダウンロード」でブラウザから印刷できます。Wordファイルが必要な場合はClaudeに「Wordにして」と送ってください。</p>
+      </div>
+    </div>
+
+    <div class="ai-tips">
+      <h3>💡 どのAIが使えるの？</h3>
+      <ul>
+        <li><strong>Claude（クロード）</strong>… このツールと同じAnthropicのAI。一番相性が良くおすすめ。 → <a href="https://claude.ai" target="_blank">claude.ai</a></li>
+        <li><strong>Gemini（ジェミニ）</strong>… GoogleのAI。無料で使えて品質も高い。 → <a href="https://gemini.google.com" target="_blank">gemini.google.com</a></li>
+        <li><strong>ChatGPT（チャットジーピーティー）</strong>… OpenAIのAI。定番の人気AI。 → <a href="https://chat.openai.com" target="_blank">chat.openai.com</a></li>
+      </ul>
+    </div>
+
+    <div class="qa-list">
+      <div class="qa-item">
+        <div class="qa-q">❓ 「指示文」って何ですか？</div>
+        <div class="qa-a">AIに「こういう指導計画を作ってください」と伝えるための文章のことです。このアプリが自動で作ってくれるので難しいことは何もありません。</div>
+      </div>
+      <div class="qa-item">
+        <div class="qa-q">❓ AIから返ってきた内容が変な形式で来たら？</div>
+        <div class="qa-a">返答の中に `{` から `}` までの部分があればそこだけ貼り付ければOKです。自動的に読み取ってくれます。</div>
+      </div>
+      <div class="qa-item">
+        <div class="qa-q">❓ 「HTMLをダウンロード」したあとどうするの？</div>
+        <div class="qa-a">ダウンロードしたファイルをダブルクリックするとブラウザで開き、印刷画面が出ます。「PDFとして保存」にすれば提出用PDFにもなります。</div>
+      </div>
+      <div class="qa-item">
+        <div class="qa-q">❓ Wordファイルで欲しい場合は？</div>
+        <div class="qa-a">②タブで「📋 Word生成メッセージをコピー」ボタンを押してClaudeに送ると、学校のテンプレートに自動入力されたWordファイルが生成されます。</div>
+      </div>
+      <div class="qa-item">
+        <div class="qa-q">❓ 入力した情報は保存されますか？</div>
+        <div class="qa-a">「💾 保存」ボタンを押すと、指導保育者名・実習生名・クラス名・出席人数がこのブラウザに保存され、次回アクセス時に自動で読み込まれます。</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== メインカード ===== -->
+<div class="card">
+  <div class="card-header">
+    <h1>📝 保育指導計画ジェネレーター</h1>
+    <p>テキストのルールに準拠した指導計画を自動生成 ／ Claude・Gemini・ChatGPT対応</p>
+  </div>
+  <div class="card-body">
+    <div class="tabs">
+      <button class="tab-btn active" id="tab1" onclick="switchTab('input')">① 情報入力・設定</button>
+      <button class="tab-btn" id="tab2" onclick="switchTab('paste')">② 結果を貼り付け</button>
+    </div>
+
+    <!-- ===== ① 情報入力 ===== -->
+    <div id="paneInput">
+
+      <!-- 基本情報 -->
+      <div class="basic-info-header">
+        <div class="section-title" style="margin-bottom:0">基本情報</div>
+        <div class="basic-info-right">
+          <span id="saveStatus" class="status-msg"></span>
+          <select class="example-select" onchange="applyExample(this)">
+            <option value="" disabled selected>📝 入力例を選ぶ…</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row2 mb">
+        <div><label class="lbl">指導保育者名</label><input id="teacherName" placeholder="例：山田"></div>
+        <div><label class="lbl">実習生氏名</label><input id="studentName" placeholder="例：花子"></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap">
+        <button class="btn-save" onclick="saveBasicInfo()">💾 指導保育者・実習生・クラス・出席人数を保存</button>
+        <button class="btn-del" onclick="clearSavedInfo()">🗑 削除</button>
+      </div>
+
+      <!-- 活動設定 -->
+      <div class="section-title" style="margin-top:20px">活動設定</div>
+
+      <!-- 計画の種類 -->
+      <div class="mb">
+        <label class="lbl">📋 計画の種類</label>
+        <div class="plan-type-grid">
+          <button class="plan-type-btn active" id="ptPartial" onclick="setPlanType('partial')">部分指導計画（数時間）</button>
+          <button class="plan-type-btn" id="ptAllday" onclick="setPlanType('allday')">一日指導計画（登園〜降園）</button>
+        </div>
+        <div id="partialSettings" class="partial-box">
+          <label class="lbl" style="font-size:12px">活動時間（トータル）</label>
+          <div style="display:flex;align-items:center;gap:10px">
+            <input type="range" id="partialHours" min="1" max="6" step="0.5" value="2" oninput="document.getElementById('hoursDisplay').textContent=this.value+' 時間'" style="flex:1">
+            <span class="hour-display" id="hoursDisplay">2 時間</span>
+          </div>
+        </div>
+        <div id="alldaySettings" class="time-settings" style="display:none">
+          <div class="time-grid">
+            <div><label class="lbl" style="font-size:12px">🌅 登園時刻</label>
+              <select id="arrivalTime">
+                <option>7:00</option><option>7:30</option><option>8:00</option><option>8:30</option><option value="9:00" selected>9:00</option><option>9:30</option>
+              </select></div>
+            <div><label class="lbl" style="font-size:12px">🍱 昼食時刻</label>
+              <select id="lunchTime">
+                <option>11:00</option><option>11:30</option><option value="12:00" selected>12:00</option><option>12:30</option><option>13:00</option>
+              </select></div>
+            <div><label class="lbl" style="font-size:12px">🌇 降園時刻</label>
+              <select id="departureTime">
+                <option>13:00</option><option>13:30</option><option value="14:00" selected>14:00</option><option>14:30</option><option>15:00</option><option>16:00</option><option>17:00</option>
+              </select></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 日付・天候 -->
+      <div class="row2 mb">
+        <div><label class="lbl">日付</label><input type="date" id="planDate"></div>
+        <div><label class="lbl">天候</label>
+          <select id="weather">
+            <option value="">選択…</option>
+            <option>晴れ</option><option>曇り</option><option>雨</option><option>雪</option>
+            <option>晴れのち曇り</option><option>曇りのち晴れ</option><option>晴れのち雨</option><option>雨のち晴れ</option><option>くもり時々晴れ</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 年齢・季節 -->
+      <div class="row2 mb">
+        <div><label class="lbl">対象年齢</label>
+          <select id="age">
+            <option>0歳児</option><option>1歳児</option><option>2歳児</option><option>3歳児</option><option value="4歳児" selected>4歳児</option><option>5歳児</option>
+          </select>
+        </div>
+        <div><label class="lbl">季節</label>
+          <select id="season">
+            <option>春（4〜6月）</option><option>夏（7〜9月）</option><option>秋（10〜12月）</option><option>冬（1〜3月）</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- クラス・出席 -->
+      <div class="row2 mb">
+        <div><label class="lbl">クラス名</label><input id="className" placeholder="例：さくら"></div>
+        <div><label class="lbl">出席人数</label><input type="number" id="attendance" placeholder="例：20"></div>
+      </div>
+
+      <!-- 活動の種類 -->
+      <div class="mb">
+        <label class="lbl">活動の種類</label>
+        <select id="activityType" onchange="updateActivityDetails()">
+          <option>外遊び・戸外活動</option><option>製作活動</option><option>絵本・読み聞かせ</option>
+          <option>音楽・歌・リズム</option><option>ごっこ遊び</option><option>運動遊び</option>
+          <option>水遊び</option><option>行事の準備</option>
+        </select>
+      </div>
+
+      <!-- 活動詳細 -->
+      <div id="actDetailBox" class="detail-box" style="display:none">
+        <div class="detail-title">🔍 活動の詳細設定（任意）</div>
+        <div class="detail-grid" id="detailGrid"></div>
+        <div style="margin-top:10px">
+          <label class="lbl" style="font-size:12px">テーマ・やりたいこと（任意）</label>
+          <textarea id="theme" placeholder="例：ポケット作り&#10;複数ある場合は改行して書けます" style="min-height:60px;font-size:13px"></textarea>
+        </div>
+      </div>
+      <div id="themeAlone" class="mb" style="display:none">
+        <label class="lbl">テーマ・やりたいこと（任意）</label>
+        <textarea id="themeAloneInput" placeholder="例：ポケット作り&#10;複数ある場合は改行して書けます" style="min-height:60px"></textarea>
+      </div>
+
+      <!-- 導入 -->
+      <div class="intro-box">
+        <div class="intro-title">🎵 導入の活動（任意）</div>
+        <div class="row2">
+          <div>
+            <label class="lbl" style="color:#6a1b9a;font-size:12px">種類</label>
+            <select id="introType" style="border-color:#ce93d8;background:#fce4ec" onchange="updateIntroTitle()">
+              <option>なし</option><option>手遊び</option><option>絵本</option><option>紙芝居</option>
+              <option>パネルシアター</option><option>ペープサート</option><option>クイズ</option><option>素話</option><option>歌</option><option>なぞなぞ</option>
+            </select>
+          </div>
+          <div id="introTitleBox">
+            <label class="lbl" style="color:#6a1b9a;font-size:12px">タイトル（任意）</label>
+            <input id="introTitle" style="border-color:#ce93d8;background:#fce4ec" placeholder="例：グーチョキパー">
+          </div>
+        </div>
+      </div>
+
+      <!-- 子どもの補足 -->
+      <div class="mb">
+        <label class="lbl">子どもたちの補足（任意）</label>
+        <textarea id="childrenNotes" placeholder="例：GW明けで落ち着いてきた。新しいことに興味津々"></textarea>
+      </div>
+
+      <!-- 書き方ルール -->
+      <div style="display:flex;align-items:center;margin-bottom:12px;margin-top:20px">
+        <div class="section-title" style="margin-bottom:0">📐 書き方ルール設定</div>
+        <span class="badge" id="ruleBadge">標準（テキスト準拠）</span>
+      </div>
+      <div class="rule-btns">
+        <button class="rule-btn active" id="ruleStd" onclick="setRule('standard')"><strong>標準（テキスト準拠）</strong>　<span style="font-size:12px;opacity:.8">テキストのルールに完全準拠</span></button>
+        <button class="rule-btn" id="ruleLoose" onclick="setRule('loose')"><strong>ゆるめ（下書き用）</strong>　<span style="font-size:12px;opacity:.8">ルールより内容充実を優先</span></button>
+        <button class="rule-btn" id="ruleCustom" onclick="setRule('custom')"><strong>カスタム</strong>　<span style="font-size:12px;opacity:.8">自分でルールを編集</span></button>
+      </div>
+      <div id="customRuleArea" style="display:none;margin-bottom:12px">
+        <label class="lbl">カスタムルールを入力</label>
+        <textarea id="customRules" style="min-height:160px;font-family:monospace;font-size:12px" placeholder="例：&#10;・ねらいの主語は子どもにする&#10;・「〜ように、〇〇する」の形で援助を書く"></textarea>
+      </div>
+      <button class="btn-outline-green" onclick="toggleRulePreview()" style="margin-bottom:16px" id="ruleToggleBtn">▼ ルール内容を確認</button>
+      <div id="rulePreview" style="display:none" class="rule-box"></div>
+
+      <!-- STEP BOX -->
+      <div class="step-box">
+        <div class="step-box-title">📋 STEP 1：この指示文をAIに送ってください</div>
+        <div class="copy-box" id="promptBox" onclick="selectAllPrompt(this)"></div>
+        <div style="display:flex;align-items:center;gap:12px">
+          <button class="btn-green" onclick="copyPrompt()">📋 指示文をコピー</button>
+          <span id="copiedMsg" style="color:#43a047;font-weight:700;font-size:13px;display:none">✅ コピーしました！</span>
+        </div>
+        <div class="hint">↑ コピーしたら、Claude・Gemini・ChatGPTに貼り付けて送信<br>→ 返ってきた内容を②タブに貼り付けます</div>
+      </div>
+    </div><!-- /paneInput -->
+
+    <!-- ===== ② 結果貼り付け ===== -->
+    <div id="paneResult" style="display:none">
+      <div class="section-title">STEP 2：AIの返答をここに貼り付けてください</div>
+      <textarea id="pasteArea" style="min-height:200px;font-family:monospace;font-size:12px" placeholder="{&#10;  &quot;childrenStatus&quot;: &quot;...&quot;,&#10;  ...&#10;}"></textarea>
+      <div class="parse-btn-row">
+        <button class="btn-green" onclick="parsePlan()">✅ 指導計画を表示する</button>
+        <span id="parseError" class="error-msg" style="display:none"></span>
+      </div>
+
+      <div id="planResult" style="display:none" class="plan-card">
+        <div style="font-weight:800;color:#2e7d32;margin-bottom:12px">📋 指導計画プレビュー</div>
+        <div style="margin-bottom:8px"><strong>前日の子どもの姿：</strong><span id="rChildrenStatus"></span></div>
+        <div class="row2" style="margin-bottom:8px">
+          <div><strong>ねらい：</strong><br><span id="rNerai" style="font-size:13px"></span></div>
+          <div><strong>内容（主な活動）：</strong><br><span id="rContent" style="font-size:13px"></span></div>
+        </div>
+        <strong style="font-size:13px">時系列の流れ：</strong>
+        <table class="plan-table" id="rTimeline">
+          <thead><tr>
+            <th style="width:9%">時間</th>
+            <th style="width:24%">環境構成</th>
+            <th style="width:33%">子どもの姿・活動</th>
+            <th>保育者の援助・配慮</th>
+          </tr></thead>
+          <tbody id="rTimelineBody"></tbody>
+        </table>
+        <div style="display:flex;gap:10px;margin-top:16px">
+          <button class="btn-green btn-full" onclick="downloadHTML()">📄 HTMLをダウンロード（印刷用）</button>
+        </div>
+        <div class="word-box">
+          <div class="word-box-title">📝 Wordファイル（.docx）を生成する</div>
+          <p>① 下のボタンでメッセージをコピー<br>② Claudeチャットに貼り付けて送信<br>③ 学校のテンプレートに自動入力されたWordファイルが届きます</p>
+          <button class="btn-full" id="docxCopyBtn" style="background:linear-gradient(90deg,#1565c0,#1976d2);color:#fff;border:none;border-radius:10px;font-weight:800;font-family:inherit;font-size:14px;cursor:pointer" onclick="copyForDocx()">📋 Word生成メッセージをコピー</button>
+        </div>
+        <div style="margin-top:8px;font-size:11px;color:#888;text-align:center">HTMLはブラウザで印刷可。Wordは元の学校テンプレートに自動入力されます。</div>
+      </div>
+    </div><!-- /paneResult -->
+
+  </div><!-- /card-body -->
+</div><!-- /card -->
+</div><!-- /wrap -->
+
+<script>
+// ===== データ定義 =====
+const ACTIVITY_DETAILS = {
+  "外遊び・戸外活動": {
+    場所:["園庭","公園","グラウンド","近隣散歩","園外保育"],
+    内容:["砂遊び","ドッジボール","鬼ごっこ","縄跳び","虫探し・自然観察","かけっこ","固定遊具遊び","水遊び（夏）","自由遊び"],
+    グループ:["全体","小グループ","自由（個別）"],
+    道具素材:["砂場セット（スコップ・バケツ等）","ボール","縄跳び","フープ","虫かご・虫眼鏡","三輪車・遊具","特になし"],
+  },
+  "製作活動": {
+    場所:["保育室","ホール","テラス"],
+    内容:["折り紙","ちぎり絵・貼り絵","描き絵・塗り絵","紙工作・切り貼り","粘土","スタンプ","染め紙","廃材工作"],
+    グループ:["全体一斉","小グループ","個別"],
+    道具素材_checkbox:["画用紙","折り紙","色鉛筆","クレヨン","はさみ","のり","絵の具","筆","粘土","廃材（牛乳パック・新聞紙等）","毛糸","リボン","セロテープ","両面テープ"],
+  },
+  "絵本・読み聞かせ": {
+    場所:["保育室","ホール","図書コーナー"],
+    内容:["絵本（1冊）","絵本（複数冊）","紙芝居","大型絵本","パネルシアター","ペープサート"],
+    グループ:["全体","少人数"],
+    道具素材:["絵本","紙芝居セット","パネルシアターボード","ペープサート","特になし"],
+  },
+  "音楽・歌・リズム": {
+    場所:["保育室","ホール","音楽室"],
+    内容:["歌唱","リズム遊び","楽器遊び（打楽器）","ダンス・体操","合奏練習","音楽鑑賞"],
+    グループ:["全体","小グループ"],
+    道具素材:["タンバリン","カスタネット","鈴・トライアングル","ピアノ・キーボード","CD・音楽プレーヤー","手作り楽器","特になし"],
+  },
+  "ごっこ遊び": {
+    場所:["保育室","ホール","園庭"],
+    内容:["おままごと","お店屋さんごっこ","病院ごっこ","乗り物ごっこ","ヒーロー・変身遊び","劇ごっこ"],
+    グループ:["自由（個別）","小グループ","全体"],
+    道具素材:["ままごとセット","衣装・コスチューム","お金・レジ（手作り）","ブロック・積み木","人形・ぬいぐるみ","特になし"],
+  },
+  "運動遊び": {
+    場所:["ホール","園庭","体育館"],
+    内容:["サーキット遊び","マット運動","跳び箱","鉄棒","ボール遊び","リレー","障害物遊び"],
+    グループ:["全体","小グループ"],
+    道具素材:["マット","跳び箱","鉄棒","ボール（各種）","フープ","コーン・ライン","平均台"],
+  },
+  "水遊び": {
+    場所:["プール","テラス","園庭"],
+    内容:["水遊び（タライ）","プール遊び","シャボン玉","色水遊び","泥んこ遊び"],
+    グループ:["全体","小グループ","自由"],
+    道具素材:["タライ・水槽","水鉄砲","シャボン玉セット","色水（絵の具）","カップ・ペットボトル","水着・着替え一式"],
+  },
+  "行事の準備": {
+    場所:["保育室","ホール","園庭"],
+    内容:["運動会練習","発表会練習","お遊戯・ダンス練習","制作物づくり","飾り付け準備"],
+    グループ:["全体","小グループ"],
+    道具素材:["衣装・小道具","飾り付け用品（折り紙・画用紙等）","CD・音楽プレーヤー","マイク・音響","特になし"],
+  },
+};
+
+const RULES = {
+  standard: `【必須の書き方ルール】
+■ 言葉づかい（書き言葉を使う）
+- 「ちゃんと」→「しっかりと・丁寧に」、「びっくりする」→「驚く」
+- 「～やる」→「～する」、「なので」→「そのため・ですから」
+- 「でも/だけど」→「しかし・しかしながら」
+- 「お片付け」→「片付け」、「そういう時」→「そのような時」
+
+■ 禁止表現（絶対に使わない）
+- 「～できる」「～できない」「上手」「下手」「早い」「遅い」→能力を決め付けるため禁止
+- 「～させる」「～してあげる」「～してもらう」→押し付け表現のため禁止
+- 「いろいろ」「様々」「大変」など曖昧な形容詞→具体的に書く
+
+■ ねらいの書き方
+- 主語は必ず子ども
+- 育てたい「心情・意欲・態度」を書く（能力ではない）
+
+■ 子どもの姿・活動の書き方
+- 主語は子ども、大項目「○」詳細「・」の構造
+- 絵本・手遊び・歌のタイトルは「」で囲む
+
+■ 保育者の援助・配慮の書き方
+- 必ず「〜ように、〇〇する」の形（意図＋行動）
+- 文頭に「・」
+
+■ 活動展開の構造
+- 導入（静的）→展開（動的）→まとめ（静的）の流れ`,
+  loose: `【書き方の方針】
+- 内容を豊かに、具体的なアイデアを重視する
+- 「～させる」は避け、子ども主体の表現にする
+- ねらいの主語は子どもにする
+- 保育者の援助は意図が伝わるように書く`,
+};
+
+const EXAMPLES = [
+  {label:"🍼 0歳児・春・感触遊び（寒天）",teacherName:"",studentName:"",className:"ひよこ",attendance:"8",age:"0歳児",season:"春（4〜6月）",activityType:"製作活動",theme:"寒天を使った感触遊び",childrenNotes:"入園して1ヶ月。保育者の顔を見てにっこりする姿が増えてきた。まだ泣いて登園する子もいるが、好きなおもちゃを見つけて遊び始める姿が見られる。",actDetail:{場所:"保育室",内容:"スタンプ",グループ:"個別"},checkedMaterials:[],customMaterial:"寒天（食紅で色付け）、トレー",introType:"手遊び",introTitle:"むすんでひらいて",planType:"partial",partialHours:"1"},
+  {label:"🚶 1歳児・夏・水遊び（タライ）",teacherName:"",studentName:"",className:"りす",attendance:"10",age:"1歳児",season:"夏（7〜9月）",activityType:"水遊び",theme:"タライで水遊び・カップ移し",childrenNotes:"歩行が安定してきて、自分から好きなものに向かっていく姿が増えた。水を触るのを怖がる子と、積極的に触ろうとする子がいる。",actDetail:{場所:"テラス",内容:"水遊び（タライ）",グループ:"小グループ"},checkedMaterials:[],customMaterial:"タライ、カップ、ペットボトル、じょうろ",introType:"手遊び",introTitle:"雨ふり",planType:"partial",partialHours:"1"},
+  {label:"🍠 2歳児・秋・外遊び（落ち葉）",teacherName:"",studentName:"",className:"うさぎ",attendance:"12",age:"2歳児",season:"秋（10〜12月）",activityType:"外遊び・戸外活動",theme:"落ち葉集め・自然物を使った遊び",childrenNotes:"「自分で！」という気持ちが強くなり、着替えや片付けを自分でやろうとする姿が見られる。友だちとのトラブルも多いが、少しずつ言葉で伝えようとしている。",actDetail:{場所:"園庭",内容:"自由遊び",グループ:"自由（個別）"},checkedMaterials:[],customMaterial:"落ち葉、どんぐり、小枝（自然物）",introType:"絵本",introTitle:"もりのかくれんぼ",planType:"partial",partialHours:"1.5"},
+  {label:"🎶 2歳児・冬・音楽リズム",teacherName:"",studentName:"",className:"こぐま",attendance:"11",age:"2歳児",season:"冬（1〜3月）",activityType:"音楽・歌・リズム",theme:"タンバリン・鈴を使ったリズム遊び",childrenNotes:"音楽が流れると自然に体を揺らす子が多い。保育者の動きをまねすることが大好きで、大きな声で歌おうとする姿も見られるようになってきた。",actDetail:{場所:"保育室",内容:"楽器遊び（打楽器）",グループ:"全体"},checkedMaterials:[],customMaterial:"タンバリン、鈴（一人1個）",introType:"手遊び",introTitle:"アンパンマンのマーチ",planType:"partial",partialHours:"1"},
+  {label:"🌸 3歳児・春・製作（こいのぼり）",teacherName:"",studentName:"",className:"たんぽぽ",attendance:"16",age:"3歳児",season:"春（4〜6月）",activityType:"製作活動",theme:"こいのぼり製作（鱗に好きな色を塗る）",childrenNotes:"入園から1ヶ月が経ち、保育室の生活に慣れてきた。はさみを持つのが初めての子もいて、使い方に個人差がある。友だちの名前を少しずつ覚え始めている。",actDetail:{場所:"保育室",内容:"描き絵・塗り絵",グループ:"全体一斉"},checkedMaterials:["クレヨン","のり"],customMaterial:"こいのぼり台紙（印刷済み）、ウロコ型の色画用紙",introType:"手遊び",introTitle:"こいのぼり",planType:"partial",partialHours:"1.5"},
+  {label:"📚 3歳児・冬・絵本読み聞かせ",teacherName:"",studentName:"",className:"ひまわり",attendance:"17",age:"3歳児",season:"冬（1〜3月）",activityType:"絵本・読み聞かせ",theme:"冬の絵本・雪に関する絵本2冊",childrenNotes:"落ち着いて話を聞けるようになってきた。絵本の内容を覚えていて知ってると声に出す子が増えた。一方でじっとしていられず動き出してしまう子もいる。",actDetail:{場所:"保育室",内容:"絵本（複数冊）",グループ:"全体"},checkedMaterials:[],customMaterial:"",introType:"手遊び",introTitle:"手袋",planType:"partial",partialHours:"1"},
+  {label:"🏃 4歳児・秋・運動遊び（サーキット）",teacherName:"",studentName:"",className:"もみじ",attendance:"20",age:"4歳児",season:"秋（10〜12月）",activityType:"運動遊び",theme:"サーキット遊び（マット・跳び箱・平均台）",childrenNotes:"体を動かすことが大好きで、難しい動きにもやってみたいと積極的に挑戦する姿がある。一方で思い通りにできないと悔しくて泣いてしまう子もいる。",actDetail:{場所:"ホール",内容:"サーキット遊び",グループ:"全体"},checkedMaterials:[],customMaterial:"マット、跳び箱（2段）、平均台、フープ×6",introType:"なし",introTitle:"",planType:"partial",partialHours:"2"},
+  {label:"🎭 4歳児・春・ごっこ遊び（お店屋さん）",teacherName:"",studentName:"",className:"さくら",attendance:"19",age:"4歳児",season:"春（4〜6月）",activityType:"ごっこ遊び",theme:"お店屋さんごっこ（やおや・パン屋）",childrenNotes:"友だちと一緒にイメージを共有して遊べるようになってきた。役割を自分たちで決めようとするが、意見のぶつかり合いになることも多い。言葉で伝え合う経験を積んでいる段階。",actDetail:{場所:"保育室",内容:"お店屋さんごっこ",グループ:"小グループ"},checkedMaterials:[],customMaterial:"手作り商品（折り紙・廃材）、お金（手作り）、レジ（手作り）",introType:"絵本",introTitle:"からすのパンやさん",planType:"partial",partialHours:"2"},
+  {label:"🎨 5歳児・夏・廃材工作",teacherName:"",studentName:"",className:"そら",attendance:"22",age:"5歳児",season:"夏（7〜9月）",activityType:"製作活動",theme:"廃材を使った自由工作（ロボット・乗り物・建物など）",childrenNotes:"想像力が豊かで、作りたいもののイメージをしっかり持って取り組む姿が見られる。友だちの作品にも関心を持ち、刺激し合って遊ぶ姿がある。完成までの集中力も高まってきた。",actDetail:{場所:"保育室",内容:"廃材工作",グループ:"個別"},checkedMaterials:["はさみ","のり","セロテープ","両面テープ"],customMaterial:"牛乳パック・トイレットペーパーの芯・新聞紙",introType:"クイズ",introTitle:"",planType:"partial",partialHours:"2.5"},
+  {label:"🏆 5歳児・秋・一日保育（運動会準備）",teacherName:"",studentName:"",className:"にじ",attendance:"24",age:"5歳児",season:"秋（10〜12月）",activityType:"行事の準備",theme:"運動会に向けたリレー・ダンス練習",childrenNotes:"運動会まで2週間。練習を重ねて自信がついてきた子が多いが、プレッシャーを感じてソワソワしている子もいる。友だちを応援したり励ましたりする姿も見られるようになった。",actDetail:{場所:"園庭",内容:"運動会練習",グループ:"全体"},checkedMaterials:[],customMaterial:"バトン×4、カラーコーン、CDプレーヤー",introType:"歌",introTitle:"ゴーゴーゴー",planType:"allday",partialHours:"2",arrivalTime:"9:00",lunchTime:"12:00",departureTime:"14:00"},
+];
+
+// ===== 状態 =====
+let currentPlan = null;
+let currentRule = 'standard';
+let currentPlanType = 'partial';
+let showRulePreview = false;
+
+// ===== 初期化 =====
+window.onload = function(){
+  // 入力例プルダウン設定
+  const sel = document.querySelector('.example-select');
+  EXAMPLES.forEach(ex => {
+    const opt = document.createElement('option');
+    opt.value = ex.label; opt.textContent = ex.label;
+    sel.appendChild(opt);
+  });
+  loadSaved();
+  updateActivityDetails();
+  updatePrompt();
+  renderRulePreview();
+};
+
+// ===== マニュアル =====
+function toggleManual(){
+  const body = document.getElementById('manualBody');
+  const tog  = document.getElementById('manualToggle');
+  if(body.classList.contains('open')){
+    body.classList.remove('open'); tog.textContent='▼';
+  } else {
+    body.classList.add('open'); tog.textContent='▲';
+  }
+}
+
+// ===== タブ =====
+function switchTab(t){
+  document.getElementById('paneInput').style.display  = t==='input'  ? '' : 'none';
+  document.getElementById('paneResult').style.display = t==='paste' ? '' : 'none';
+  document.getElementById('tab1').classList.toggle('active', t==='input');
+  document.getElementById('tab2').classList.toggle('active', t==='paste');
+}
+
+// ===== 計画タイプ =====
+function setPlanType(t){
+  currentPlanType = t;
+  document.getElementById('ptPartial').classList.toggle('active', t==='partial');
+  document.getElementById('ptAllday').classList.toggle('active', t==='allday');
+  document.getElementById('partialSettings').style.display = t==='partial' ? '' : 'none';
+  document.getElementById('alldaySettings').style.display  = t==='allday'  ? '' : 'none';
+  updatePrompt();
+}
+
+// ===== 活動詳細 =====
+function updateActivityDetails(){
+  const act = document.getElementById('activityType').value;
+  const details = ACTIVITY_DETAILS[act];
+  const box = document.getElementById('actDetailBox');
+  const themeAlone = document.getElementById('themeAlone');
+  const grid = document.getElementById('detailGrid');
+  grid.innerHTML = '';
+
+  if(!details){ box.style.display='none'; themeAlone.style.display=''; updatePrompt(); return; }
+  box.style.display=''; themeAlone.style.display='none';
+
+  // 各キーのフィールドを生成
+  Object.entries(details).forEach(([key, opts]) => {
+    const div = document.createElement('div');
+    if(key === '道具素材_checkbox'){
+      div.style.gridColumn = '1 / -1';
+      div.innerHTML = `<label class="lbl" style="font-size:12px">道具・素材</label>
+        <div style="background:#fff;border:1.5px solid #c8e6c9;border-radius:8px;padding:10px 12px">
+          <div class="checkbox-grid" id="cbGrid"></div>
+          <input id="customMaterial" placeholder="その他（自由記述）例：毛糸、モール、布など" style="font-size:12px;margin-top:2px">
+        </div>`;
+      box.querySelector('.detail-grid').appendChild(div);
+      const cbGrid = document.getElementById('cbGrid');
+      opts.forEach(o => {
+        const lbl = document.createElement('label');
+        lbl.className = 'cb-label';
+        lbl.innerHTML = `<input type="checkbox" value="${o}" onchange="updatePrompt()"> ${o}`;
+        cbGrid.appendChild(lbl);
+      });
+      document.getElementById('customMaterial').addEventListener('input', updatePrompt);
+      return;
+    }
+    if(key === 'グループ'){
+      div.innerHTML = `<label class="lbl" style="font-size:12px">${key}</label>
+        <select id="detail_${key}" onchange="updatePrompt()">
+          <option value="">選択…</option>
+          ${opts.map(o=>`<option>${o}</option>`).join('')}
+        </select>`;
+    } else {
+      div.innerHTML = `<label class="lbl" style="font-size:12px">${key}</label>
+        <div style="display:flex;gap:4px">
+          <select id="detail_${key}_sel" style="flex:0 0 auto;width:auto;max-width:55%;font-size:12px" onchange="syncDetailSel('${key}')">
+            <option value="">選択…</option>
+            ${opts.map(o=>`<option>${o}</option>`).join('')}
+            <option value="__custom__">✏️ 手入力…</option>
+          </select>
+          <input id="detail_${key}" style="flex:1;min-width:0;font-size:12px" placeholder="手入力" oninput="updatePrompt()">
+        </div>`;
+    }
+    grid.appendChild(div);
+  });
+  updatePrompt();
+}
+
+function syncDetailSel(key){
+  const sel = document.getElementById('detail_'+key+'_sel');
+  const inp = document.getElementById('detail_'+key);
+  if(sel.value && sel.value !== '__custom__'){ inp.value = sel.value; }
+  else if(sel.value === '__custom__'){ inp.value = ''; inp.focus(); }
+  updatePrompt();
+}
+
+function updateIntroTitle(){
+  const t = document.getElementById('introType').value;
+  document.getElementById('introTitleBox').style.display = t==='なし' ? 'none' : '';
+  updatePrompt();
+}
+
+// ===== ルール =====
+function setRule(r){
+  currentRule = r;
+  ['standard','loose','custom'].forEach(k => {
+    document.getElementById('rule'+k.charAt(0).toUpperCase()+k.slice(1))?.classList.toggle('active', k===r);
+  });
+  document.getElementById('ruleStd').classList.toggle('active', r==='standard');
+  document.getElementById('ruleLoose').classList.toggle('active', r==='loose');
+  document.getElementById('ruleCustom').classList.toggle('active', r==='custom');
+  document.getElementById('customRuleArea').style.display = r==='custom' ? '' : 'none';
+  const labels = {standard:'標準（テキスト準拠）', loose:'ゆるめ（下書き用）', custom:'カスタム'};
+  document.getElementById('ruleBadge').textContent = labels[r];
+  renderRulePreview();
+  updatePrompt();
+}
+
+function renderRulePreview(){
+  const r = currentRule==='custom'
+    ? (document.getElementById('customRules')?.value || '')
+    : (RULES[currentRule] || '');
+  document.getElementById('rulePreview').textContent = r;
+}
+
+function toggleRulePreview(){
+  showRulePreview = !showRulePreview;
+  document.getElementById('rulePreview').style.display = showRulePreview ? '' : 'none';
+  document.getElementById('ruleToggleBtn').textContent = showRulePreview ? '▲ ルール内容を隠す' : '▼ ルール内容を確認';
+}
+
+// ===== プロンプト生成 =====
+function getFormValues(){
+  const act = document.getElementById('activityType').value;
+  const details = ACTIVITY_DETAILS[act] || {};
+  const parts = [];
+
+  // 場所・内容・グループ
+  ['場所','内容','グループ'].forEach(k => {
+    const el = document.getElementById('detail_'+k);
+    if(el && el.value) parts.push(el.value);
+  });
+
+  // 道具素材
+  if(details['道具素材_checkbox']){
+    const checked = [...document.querySelectorAll('#cbGrid input:checked')].map(c=>c.value);
+    const custom  = document.getElementById('customMaterial')?.value.trim() || '';
+    const all = [...checked, ...(custom ? [custom] : [])];
+    if(all.length) parts.push(all.join('・'));
+  } else {
+    const el = document.getElementById('detail_道具素材');
+    if(el && el.value) parts.push(el.value);
+  }
+
+  const detailStr = parts.join('／') || '（詳細指定なし）';
+  const introType  = document.getElementById('introType').value;
+  const introTitle = document.getElementById('introTitle')?.value || '';
+  const introInfo  = introType==='なし' ? '（導入なし）' : `${introType}${introTitle ? `「${introTitle}」` : '（タイトル未定）'}`;
+
+  let timeRange, timelineRows;
+  if(currentPlanType==='allday'){
+    const a = document.getElementById('arrivalTime').value;
+    const d = document.getElementById('departureTime').value;
+    timeRange = `${a}〜${d}（登園・朝の会・主活動・給食・降園）`;
+    timelineRows = '10〜14行';
+  } else {
+    const h = document.getElementById('partialHours').value;
+    timeRange = `主活動 ${h}時間程度`;
+    timelineRows = '5〜7行';
+  }
+
+  const theme = document.getElementById('theme')?.value || document.getElementById('themeAloneInput')?.value || '';
+  const rules = currentRule==='custom'
+    ? (document.getElementById('customRules')?.value || '')
+    : (RULES[currentRule] || '');
+
+  return {
+    teacherName: document.getElementById('teacherName').value,
+    studentName: document.getElementById('studentName').value,
+    date: document.getElementById('planDate').value,
+    weather: document.getElementById('weather').value,
+    className: document.getElementById('className').value,
+    age: document.getElementById('age').value,
+    attendance: document.getElementById('attendance').value,
+    season: document.getElementById('season').value,
+    activityType: act,
+    detailStr, introInfo, theme,
+    childrenNotes: document.getElementById('childrenNotes').value,
+    planType: currentPlanType==='allday' ? '一日指導計画（登園〜降園）' : '部分指導計画（数時間）',
+    timeRange, timelineRows, rules, introType,
+  };
+}
+
+function buildPrompt(){
+  const f = getFormValues();
+  return `以下の情報で保育実習の指導計画を作成してください。
+
+【基本情報】
+- 指導保育者：${f.teacherName||'未入力'} 先生 / 実習生：${f.studentName||'未入力'}
+- 日付：${f.date||'未入力'}　天候：${f.weather||'未入力'}
+- クラス：${f.className||'未入力'}組　${f.age}　出席：${f.attendance||'未入力'}名
+- 季節：${f.season}
+- 計画タイプ：${f.planType}
+- 活動の種類：${f.activityType}（${f.detailStr}）
+- 導入：${f.introInfo}
+- テーマ：${f.theme||'（指定なし）'}
+- 子どもについて：${f.childrenNotes||'（なし）'}
+
+${f.rules}
+
+上記のルールを厳守して、以下の形式のみで回答してください（説明文・前置き不要）：
+{
+  "childrenStatus": "前日までの子どもの姿（100字程度、進行形で）",
+  "nerai": "ねらい（主語は子ども、心情・意欲・態度を書く、60字程度）",
+  "content": "内容・主な活動（遊びのタイトルを含め60字程度）",
+  "timeline": [
+    { "time": "9:00", "environment": "【配置・構成】保育室の配置や子どもの座り方など\\n【準備物】\\n○道具名　数量", "childActivity": "○大項目\\n・子どもの姿①（1文40字以内・主語は子ども・行動・様子で描写）\\n・子どもの姿②（1文40字以内）\\n・子どもの姿③（1文40字以内）", "teacherSupport": "・〜ように、〇〇する①（1文50字以内・意図＋行動）\\n・〜ように、〇〇する②（1文50字以内）" }
+  ]
+}
+timelineは導入（${f.introInfo}）→展開（動的：${f.activityType}）→まとめの流れで${f.timelineRows}、時間帯：${f.timeRange}。
+
+【重要】子どもの姿・保育者の援助どちらも「」でセリフを書かない。行動・意図・様子を文章で表現すること。
+【箇条書きの粒度】子どもの姿2〜4個、援助2〜3個を目安。1文は40〜50字以内で完結させる。
+【環境構成】【配置・構成】〜\\n【準備物】\\n○道具名　数量 の形式で書く。`;
+}
+
+function updatePrompt(){
+  const box = document.getElementById('promptBox');
+  if(box) box.textContent = buildPrompt();
+}
+
+// 入力変更を監視してプロンプト更新
+document.addEventListener('change', updatePrompt);
+document.addEventListener('input', updatePrompt);
+
+function selectAllPrompt(el){
+  const sel = window.getSelection();
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  sel.removeAllRanges(); sel.addRange(range);
+}
+
+function copyPrompt(){
+  const text = buildPrompt();
+  const fallback = () => {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.cssText='position:fixed;opacity:0';
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    try{ document.execCommand('copy'); } catch{}
+    document.body.removeChild(ta);
+    showCopied();
+  };
+  if(navigator.clipboard){ navigator.clipboard.writeText(text).then(showCopied).catch(fallback); }
+  else { fallback(); }
+}
+function showCopied(){
+  const el = document.getElementById('copiedMsg');
+  el.style.display=''; setTimeout(()=>{ el.style.display='none'; }, 2500);
+}
+
+// ===== 結果の解析・表示 =====
+function tryParse(text){
+  try {
+    const clean = text.replace(/```json|```/g,'').trim();
+    const s = clean.indexOf('{'), e = clean.lastIndexOf('}');
+    if(s===-1) return null;
+    return JSON.parse(clean.slice(s, e+1));
+  } catch { return null; }
+}
+
+function parsePlan(){
+  const text = document.getElementById('pasteArea').value;
+  const result = tryParse(text);
+  const errEl = document.getElementById('parseError');
+  if(!result || !result.timeline){
+    errEl.textContent = '読み取りに失敗しました。AIの返答をそのまま貼り付けてください。';
+    errEl.style.display = '';
+    return;
+  }
+  errEl.style.display = 'none';
+  currentPlan = result;
+  renderPlan(result);
+  document.getElementById('planResult').style.display = '';
+}
+
+function renderPlan(plan){
+  document.getElementById('rChildrenStatus').textContent = plan.childrenStatus || '';
+  document.getElementById('rNerai').textContent = plan.nerai || '';
+  document.getElementById('rContent').textContent = plan.content || '';
+  const tbody = document.getElementById('rTimelineBody');
+  tbody.innerHTML = (plan.timeline || []).map(r => `
+    <tr>
+      <td style="text-align:center">${r.time||''}</td>
+      <td>${(r.environment||'').replace(/\n/g,'<br>')}</td>
+      <td>${(r.childActivity||'').replace(/\n/g,'<br>')}</td>
+      <td>${(r.teacherSupport||'').replace(/\n/g,'<br>')}</td>
+    </tr>`).join('');
+}
+
+// ===== ダウンロード =====
+function downloadHTML(){
+  if(!currentPlan) return;
+  const f = getFormValues();
+  const p = currentPlan;
+  const html = `<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><title>指導計画</title>
+<style>body{font-family:'Hiragino Kaku Gothic ProN','Meiryo',sans-serif;font-size:11pt;margin:15mm;color:#000}
+h2{text-align:center;font-size:14pt;border-bottom:2px solid #333;padding-bottom:6px;margin-bottom:12px}
+table{width:100%;border-collapse:collapse;margin-bottom:10px}
+th,td{border:1px solid #333;padding:6px 8px;vertical-align:top;font-size:10pt}
+th{background:#e8f5e9;font-weight:bold;text-align:center}
+.lbl{background:#f1f8e9;font-weight:bold;width:110px;text-align:center;white-space:nowrap}
+@media print{body{margin:10mm}}</style></head><body>
+<h2>指導計画（部分・一日）</h2>
+<table>
+<tr><td class="lbl">指導保育者</td><td>${f.teacherName} 先生</td><td class="lbl">実習生氏名</td><td>${f.studentName}</td></tr>
+<tr><td class="lbl">日　時</td><td colspan="3">${f.date}（）　天候：${f.weather}</td></tr>
+<tr><td class="lbl">クラス</td><td>${f.className}組　${f.age}</td><td class="lbl">出　席</td><td>${f.attendance} 名</td></tr>
+</table>
+<table>
+<tr><td class="lbl" rowspan="2">前日までの<br>子どもの姿</td><td rowspan="2">${p.childrenStatus}</td><td class="lbl">ねらい</td><td>${p.nerai}</td></tr>
+<tr><td class="lbl">内容<br>（主な活動）</td><td>${p.content}</td></tr>
+</table>
+<table>
+<tr><th style="width:10%">時間</th><th style="width:25%">環境構成</th><th style="width:32%">予想される子どもの姿・活動</th><th>保育者の援助・配慮</th></tr>
+${(p.timeline||[]).map(r=>`<tr>
+<td style="text-align:center;white-space:nowrap">${r.time}</td>
+<td style="font-size:9pt">${(r.environment||'').replace(/\n/g,'<br>')}</td>
+<td style="font-size:9pt">${(r.childActivity||'').replace(/\n/g,'<br>')}</td>
+<td style="font-size:9pt">${(r.teacherSupport||'').replace(/\n/g,'<br>')}</td>
+</tr>`).join('')}
+</table>
+<table><tr><th>ふりかえり　※指導保育者から口頭でご指導いただいたことを含めて記入する。</th></tr>
+<tr><td style="height:80px"></td></tr></table>
+<table><tr><th>所　見</th></tr><tr><td style="height:60px;text-align:right;vertical-align:bottom">検　印：　　　　　　</td></tr></table>
+<p style="text-align:center;font-size:9pt;color:#666;margin-top:8px">名古屋文化学園保育専門学校</p>
+<script>window.onload=function(){window.print()}<\/script>
+</body></html>`;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
+  a.download = `指導計画_${f.date||'未設定'}.html`;
+  a.click();
+}
+
+function copyForDocx(){
+  if(!currentPlan) return;
+  const f = getFormValues();
+  const payload = JSON.stringify({
+    teacherName: f.teacherName, studentName: f.studentName,
+    date: f.date, weather: f.weather, className: f.className,
+    age: f.age.replace('歳児',''), attendance: f.attendance,
+    childrenStatus: currentPlan.childrenStatus,
+    nerai: currentPlan.nerai, content: currentPlan.content,
+    timeline: currentPlan.timeline,
+  }, null, 2);
+  const msg = `以下のJSONを元のテンプレートに入力してWordファイル（.docx）を生成してください。\n\`\`\`json\n${payload}\n\`\`\``;
+  const btn = document.getElementById('docxCopyBtn');
+  const fallback = () => {
+    const ta = document.createElement('textarea');
+    ta.value = msg; ta.style.cssText='position:fixed;opacity:0';
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    try{ document.execCommand('copy'); } catch{}
+    document.body.removeChild(ta);
+    btn.textContent = '✅ コピーしました！Claudeに貼り付けて送信してください';
+    btn.style.background = '#43a047';
+    setTimeout(()=>{ btn.textContent='📋 Word生成メッセージをコピー'; btn.style.background='linear-gradient(90deg,#1565c0,#1976d2)'; }, 3000);
+  };
+  if(navigator.clipboard){ navigator.clipboard.writeText(msg).then(()=>{
+    btn.textContent='✅ コピーしました！Claudeに貼り付けて送信してください';
+    btn.style.background='#43a047';
+    setTimeout(()=>{ btn.textContent='📋 Word生成メッセージをコピー'; btn.style.background='linear-gradient(90deg,#1565c0,#1976d2)'; },3000);
+  }).catch(fallback); } else { fallback(); }
+}
+
+// ===== 入力例 =====
+function applyExample(sel){
+  const label = sel.value;
+  const ex = EXAMPLES.find(e=>e.label===label);
+  if(!ex){ sel.value=''; return; }
+  document.getElementById('teacherName').value = ex.teacherName||'';
+  document.getElementById('studentName').value = ex.studentName||'';
+  document.getElementById('className').value   = ex.className||'';
+  document.getElementById('attendance').value  = ex.attendance||'';
+  document.getElementById('age').value         = ex.age||'4歳児';
+  document.getElementById('season').value      = ex.season||'春（4〜6月）';
+  document.getElementById('activityType').value = ex.activityType||'外遊び・戸外活動';
+  document.getElementById('childrenNotes').value = ex.childrenNotes||'';
+  setPlanType(ex.planType||'partial');
+  if(ex.planType==='allday'){
+    if(ex.arrivalTime)   document.getElementById('arrivalTime').value   = ex.arrivalTime;
+    if(ex.lunchTime)     document.getElementById('lunchTime').value     = ex.lunchTime;
+    if(ex.departureTime) document.getElementById('departureTime').value = ex.departureTime;
+  } else {
+    document.getElementById('partialHours').value = ex.partialHours||'2';
+    document.getElementById('hoursDisplay').textContent = (ex.partialHours||'2') + ' 時間';
+  }
+  document.getElementById('introType').value  = ex.introType||'なし';
+  document.getElementById('introTitle').value = ex.introTitle||'';
+  updateIntroTitle();
+  updateActivityDetails();
+  // 詳細設定を後から入れる
+  setTimeout(()=>{
+    if(ex.actDetail){
+      ['場所','内容','グループ'].forEach(k=>{
+        const el = document.getElementById('detail_'+k);
+        if(el && ex.actDetail[k]) el.value = ex.actDetail[k];
+        const sel2 = document.getElementById('detail_'+k+'_sel');
+        if(sel2 && ex.actDetail[k]) sel2.value = ex.actDetail[k];
+      });
+    }
+    if(ex.checkedMaterials){
+      document.querySelectorAll('#cbGrid input[type=checkbox]').forEach(cb=>{
+        cb.checked = ex.checkedMaterials.includes(cb.value);
+      });
+    }
+    if(document.getElementById('customMaterial')) document.getElementById('customMaterial').value = ex.customMaterial||'';
+    const themeEl = document.getElementById('theme') || document.getElementById('themeAloneInput');
+    if(themeEl) themeEl.value = ex.theme||'';
+    updatePrompt();
+    const msg = document.createElement('span');
+    msg.textContent='✨ 入力しました！'; msg.style.cssText='font-size:12px;color:#7b1fa2;font-weight:700;margin-left:8px';
+    document.querySelector('.basic-info-right').appendChild(msg);
+    setTimeout(()=>msg.remove(), 2000);
+  }, 100);
+  sel.value='';
+}
+
+// ===== 保存・読み込み =====
+const SAVE_KEY = 'hoiku-basic-info-v2';
+function saveBasicInfo(){
+  const data = {
+    teacherName: document.getElementById('teacherName').value,
+    studentName: document.getElementById('studentName').value,
+    className:   document.getElementById('className').value,
+    age:         document.getElementById('age').value,
+    attendance:  document.getElementById('attendance').value,
+  };
+  localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+  const el = document.getElementById('saveStatus');
+  el.textContent='✅ 保存しました'; el.style.color='#43a047';
+  setTimeout(()=>{ el.textContent=''; }, 2500);
+}
+function clearSavedInfo(){
+  localStorage.removeItem(SAVE_KEY);
+  const el = document.getElementById('saveStatus');
+  el.textContent='🗑 削除しました'; el.style.color='#e53935';
+  setTimeout(()=>{ el.textContent=''; }, 2500);
+}
+function loadSaved(){
+  try{
+    const raw = localStorage.getItem(SAVE_KEY);
+    if(!raw) return;
+    const data = JSON.parse(raw);
+    if(data.teacherName) document.getElementById('teacherName').value = data.teacherName;
+    if(data.studentName) document.getElementById('studentName').value = data.studentName;
+    if(data.className)   document.getElementById('className').value   = data.className;
+    if(data.age)         document.getElementById('age').value         = data.age;
+    if(data.attendance)  document.getElementById('attendance').value  = data.attendance;
+    const el = document.getElementById('saveStatus');
+    el.textContent='📂 前回の情報を読み込みました'; el.style.color='#1565c0';
+    setTimeout(()=>{ el.textContent=''; }, 3000);
+  } catch {}
+}
+</script>
+</body>
+</html>
